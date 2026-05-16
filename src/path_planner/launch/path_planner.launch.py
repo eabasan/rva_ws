@@ -9,16 +9,15 @@ from launch_ros.actions import Node
 def generate_launch_description():
     pkg_localization = get_package_share_directory('localization')
     pkg_path_planner = get_package_share_directory('path_planner')
-    
+
     declare_rviz_arg = DeclareLaunchArgument(
         'rviz_conf',
         default_value='planning.rviz',
         description='RViz configuration file'
     )
-    #rviz_path = os.path.join(pkg_path_planner, 'config', LaunchConfiguration('rviz_conf'))
-    rviz_path = os.path.join(pkg_path_planner, 'config', 'planning.rviz') #cambiada
-   
-    
+    rviz_path = os.path.join(pkg_path_planner, 'config', 'planning.rviz') 
+    # rviz_path = os.path.join(pkg_path_planner, 'config', LaunchConfiguration('rviz_conf'))
+
     amcl_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(pkg_localization, 'launch', 'amcl.launch.py')
@@ -30,9 +29,9 @@ def generate_launch_description():
             'rviz_conf': rviz_path
         }.items()
     )
-    
+
     global_costmap_params = os.path.join(pkg_path_planner, 'config', 'global_costmap_params_scan.yaml')
-    
+
     costmap_node = Node(
         package='nav2_costmap_2d',
         executable='nav2_costmap_2d',
@@ -42,7 +41,7 @@ def generate_launch_description():
             {'use_sim_time': True}],
         remappings=[('map', 'map')]
     )
-    
+
     lifecycle_manager = Node(
         package='nav2_lifecycle_manager',
         executable='lifecycle_manager',
@@ -55,7 +54,7 @@ def generate_launch_description():
             {'node_names': ['nav2_costmap_2d']}
         ]
     )
-    
+
     path_planner_node = Node(
         package='path_planner',
         executable='path_planner',
@@ -72,7 +71,7 @@ def generate_launch_description():
             ('costmap_2d/costmap/costmap', 'costmap')
         ]
     )
-    
+
     return LaunchDescription([
         declare_rviz_arg,
         amcl_launch,

@@ -26,11 +26,11 @@ class Planner:
         print("max corner x: %.2f m, y: %.2f m" % (self.max_x, self.max_y))
         print("Resolution: %.3f m/cell" % self.resolution)
         print("Width: %i cells, height: %i cells" % (self.x_width, self.y_width))
-        
+
         # Copy the actual map data from the map
         x = 0
         y = 0
-         # obstacle map generation
+        # obstacle map generation
         self.obstacle_map = [[False for _ in range(self.y_width)]
                              for _ in range(self.x_width)]
         obstacles = 0
@@ -45,11 +45,10 @@ class Planner:
                 y += 1
         print("Loaded %d obstacles"%(obstacles))
 
-        # NOTE: alternatively, instead of computing a binary 
-        # obstacle map, you can try to store directly the costmap 
+        # NOTE: alternatively, instead of computing a binary
+        # obstacle map, you can try to store directly the costmap
         # values and use them as costs.
-        
-           
+
     class Node:
         def __init__(self, cx, cy, cost, parent):
             self.x_cell = cx  # x index in the obstacle grid
@@ -66,7 +65,6 @@ class Planner:
         def __lt__(self, other):
             return self.cost < other.cost
 
-
     def plan(self, sx, sy, gx, gy):
         """
         TODO: Fill with your search method        
@@ -80,10 +78,10 @@ class Planner:
             rx: x position list of the final path
             ry: y position list of the final path
         """
-        
+
         # first check if we are already very close
         d = math.sqrt((gx-sx)*(gx-sx) + (gy-sy)*(gy-sy))
-        if d <= self.resolution*2.0:
+        if d <= self.resolution:
             return None
 
         # create the start node and the goal node
@@ -96,11 +94,11 @@ class Planner:
         if (not self.node_is_valid(start_node)):
             print("Error: start position not valid!!")
             return None
-        
+
         if (not self.node_is_valid(goal_node)):
             print("Error: goal position not valid!!")
             return None
-        
+
         # TODO: fill the rest of the function
 
         # Movimientos posibles: 8 direcciones (vecinos en la rejilla)
@@ -118,49 +116,48 @@ class Planner:
         # open_list: cola de prioridad ordenada por el coste acumulado (cost)
         open_list = []
         heapq.heappush(open_list, start_node)
- 
+
         # closed_set: celdas ya expandidas  →  clave: (x, y), valor: Node
         closed_set = {}
- 
+
         # all_nodes: mejor coste conocido para cada celda  →  clave: (x, y)
         all_nodes = {(start_cell_x, start_cell_y): start_node}
- 
+
         while open_list:
             # Extraer el nodo con menor coste acumulado
             current = heapq.heappop(open_list)
             current_key = (current.x_cell, current.y_cell)
- 
+
             # Si ya fue expandido, ignorar (pueden quedar duplicados en el heap)
             if current_key in closed_set:
                 continue
- 
+
             closed_set[current_key] = current
- 
+
             # Comprobar si hemos llegado al goal
             if current.x_cell == goal_cell_x and current.y_cell == goal_cell_y:
                 break
- 
+
             # Expandir vecinos en las 8 direcciones
             for dx, dy, move_cost in motions:
                 nx = current.x_cell + dx
                 ny = current.y_cell + dy
                 neighbor_key = (nx, ny)
- 
+
                 if neighbor_key in closed_set:
                     continue
- 
+
                 neighbor = self.Node(nx, ny, current.cost + move_cost, current_key)
- 
+
                 if not self.node_is_valid(neighbor):
                     continue
- 
+
                 # Solo actualizar si mejoramos el coste conocido para esta celda
                 if neighbor_key in all_nodes and neighbor.cost >= all_nodes[neighbor_key].cost:
                     continue
- 
+
                 all_nodes[neighbor_key] = neighbor
                 heapq.heappush(open_list, neighbor)
-
 
         # store you path points here
         rx = [] 
@@ -168,28 +165,26 @@ class Planner:
 
         goal_key = (goal_cell_x, goal_cell_y)
         if goal_key not in closed_set:
-            print("A*: no path found!")
+            print("No path found!")
             return None
-        
-        current = closed_set[goal_key]
+
+        current = all_nodes[goal_key]
         while current.parent != -1:
             real_x, real_y = self.cell2real(current.x_cell, current.y_cell)
             rx.append(real_x)
             ry.append(real_y)
-            current = closed_set[current.parent]
- 
+            current = all_nodes[current.parent]
+
         # Añadir el nodo inicio
         real_x, real_y = self.cell2real(current.x_cell, current.y_cell)
         rx.append(real_x)
         ry.append(real_y)
- 
+
         rx.reverse()
         ry.reverse()
 
         # return the path
         return rx, ry
-
-    
 
     # Transform map coordinates in meters
     # to cell indexes in the grid
@@ -197,7 +192,7 @@ class Planner:
         cellx = round((rx - self.min_x) / self.resolution)
         celly = round((ry - self.min_y) / self.resolution)
         return cellx, celly
-    
+
     # Tranform cell indexes of the grid
     # to map coordinates in meters
     def cell2real(self, cx, cy):
@@ -205,7 +200,6 @@ class Planner:
         ry = cy * self.resolution + self.min_y
         return rx, ry
 
-    
     def node_is_valid(self, node):
 
         # check that the node is inside the grid limits
@@ -218,13 +212,9 @@ class Planner:
             return False
         if ry >= self.max_y:
             return False
-        
+
         # check if the cell is an obstacle
         if self.obstacle_map[int(node.x_cell)][int(node.y_cell)]:
             return False
 
         return True
-
-    
-
-
