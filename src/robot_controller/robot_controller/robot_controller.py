@@ -282,7 +282,7 @@ class TurtlebotController(Node):
         """Publicar comandos de velocidad con sello de tiempo"""
         move_cmd = TwistStamped()
         move_cmd.header.stamp = self.get_clock().now().to_msg()
-        move_cmd.header.frame_id = "base_footprint"  # Antes tenía base_link
+        move_cmd.header.frame_id = "base_link"  
 
         move_cmd.twist.linear.x = lin_vel
         move_cmd.twist.angular.z = ang_vel

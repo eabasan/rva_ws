@@ -20,17 +20,17 @@ from .myplanner import Planner
 class PlannerNode(Node):
     def __init__(self):
         super().__init__('path_planner')
-        
+
         # Declare parameters for frame ids and whether to update the map on each new costmap message
         self.declare_parameter('base_frame_id', 'base_footprint')
         self.declare_parameter('global_frame_id', 'map')
         self.declare_parameter('update_map', False)
-        #self.declare_parameter('use_sim_time', True) # he añadido esto
+        # self.declare_parameter('use_sim_time', True) # he añadido esto
 
         self.base_frame_id = self.get_parameter('base_frame_id').value
         self.global_frame_id = self.get_parameter('global_frame_id').value
         self.update_map = self.get_parameter('update_map').value
-        
+
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
 
@@ -40,7 +40,7 @@ class PlannerNode(Node):
         self.planner = None
         # To store the goal on the map
         self.goal = None
-        
+
         # QoS profile for map and path can be transient local
         from rclpy.qos import QoSProfile, DurabilityPolicy
         qos = QoSProfile(depth=10, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -52,7 +52,6 @@ class PlannerNode(Node):
         # Publisher for the computed path
         self.path_publisher = self.create_publisher(Path, '/path', qos)
 
-
     # Callback for the costmap topic. It initializes the planner with the received map
     def map_callback(self, msg):
         self.map = msg
@@ -60,13 +59,12 @@ class PlannerNode(Node):
             self.get_logger().info("map received!")
             self.planner = Planner(self.map)
 
-
     # Callback for the goal topic. It computes the path from the robot position to the goal
     def goal_callback(self, msg):
         self.get_logger().info("Goal received! x: %.2f, y:%.2f" % (msg.pose.position.x, msg.pose.position.y))
         self.goal = [msg.pose.position.x, msg.pose.position.y]
 
-        # First, get the robot position in the map 
+        # First, get the robot position in the map
         base_pos = PointStamped()
         base_pos.header.frame_id = self.base_frame_id
         base_pos.header.stamp = self.get_clock().now().to_msg()
@@ -92,7 +90,6 @@ class PlannerNode(Node):
             self.get_logger().info("Computing path...")
             self.compute_path(ix, iy, gx, gy)
 
-
     # This function computes the path from the initial position (ix, iy) to the goal position (gx, gy)
     def compute_path(self, ix, iy, gx, gy):
         if self.planner is not None:
@@ -102,7 +99,7 @@ class PlannerNode(Node):
             if path is not None:
                 xpath = path[0]
                 ypath = path[1]
-            
+
                 path_msg = Path()
                 path_msg.header.stamp = self.get_clock().now().to_msg()
                 path_msg.header.frame_id = self.global_frame_id
