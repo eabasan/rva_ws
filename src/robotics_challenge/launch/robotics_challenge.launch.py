@@ -28,7 +28,7 @@ def generate_launch_description():
         name="robot_controller",
         output="screen",
         parameters=[
-            {"use_sim_time": True},  # he añadido esto yo
+            #{"use_sim_time": True},  # he añadido esto yo
             {"robot_vel_topic": "cmd_vel"},
             {"robot_scan_topic": "scan"},
             {"max_lin_vel": 0.25},

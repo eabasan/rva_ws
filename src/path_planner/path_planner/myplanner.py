@@ -34,15 +34,16 @@ class Planner:
         self.obstacle_map = [[False for _ in range(self.y_width)]
                              for _ in range(self.x_width)]
         obstacles = 0
-        for value in costmap.data:
-            if value > 90:  # This value could change depending on the map
-                obstacles += 1
-                self.obstacle_map[x][y] = True
-            # Update the iterators
-            x += 1
-            if x == self.x_width:
-                x = 0
-                y += 1
+        # CORRECCIÓN: Indexación Row-Major correcta alineada con ROS 2
+        for x in range(self.x_width):
+            for y in range(self.y_width):
+                # En ROS, el índice plano se calcula como x + y * ancho_del_mapa
+                index = x + (y * self.x_width)
+                if index < len(costmap.data):
+                    value = costmap.data[index]
+                    if value > 90:  # Umbral de obstáculo letal
+                        obstacles += 1
+                        self.obstacle_map[x][y] = True
         print("Loaded %d obstacles"%(obstacles))
 
         # NOTE: alternatively, instead of computing a binary
@@ -147,13 +148,19 @@ class Planner:
                 if neighbor_key in closed_set:
                     continue
 
-                neighbor = self.Node(nx, ny, current.cost + move_cost, current_key)
+                # FILTRO DE SEGURIDAD: Impedir que índices fuera de la matriz
+                # llamen a node_is_valid y provoquen un IndexError silencioso.
+                if nx < 0 or nx >= self.x_width or ny < 0 or ny >= self.y_width:
+                    continue
+
+                new_cost = current.cost + move_cost
+                neighbor = self.Node(nx, ny, new_cost, current_key)
 
                 if not self.node_is_valid(neighbor):
                     continue
 
                 # Solo actualizar si mejoramos el coste conocido para esta celda
-                if neighbor_key in all_nodes and neighbor.cost >= all_nodes[neighbor_key].cost:
+                if neighbor_key in all_nodes and new_cost >= all_nodes[neighbor_key].cost:
                     continue
 
                 all_nodes[neighbor_key] = neighbor
@@ -169,16 +176,15 @@ class Planner:
             return None
 
         current = all_nodes[goal_key]
-        while current.parent != -1:
+        while current is not None:
             real_x, real_y = self.cell2real(current.x_cell, current.y_cell)
             rx.append(real_x)
             ry.append(real_y)
-            current = all_nodes[current.parent]
 
-        # Añadir el nodo inicio
-        real_x, real_y = self.cell2real(current.x_cell, current.y_cell)
-        rx.append(real_x)
-        ry.append(real_y)
+            # Si el padre es -1, significa que hemos llegado al nodo de inicio
+            if current.parent == -1:
+                break
+            current = all_nodes[current.parent]
 
         rx.reverse()
         ry.reverse()

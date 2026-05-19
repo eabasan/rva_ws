@@ -30,7 +30,7 @@ def generate_launch_description():
         }.items()
     )
 
-    global_costmap_params = os.path.join(pkg_path_planner, 'config', 'global_costmap_params_scan.yaml')
+    global_costmap_params = os.path.join(pkg_path_planner, 'config', 'global_costmap_params.yaml')
 
     costmap_node = Node(
         package='nav2_costmap_2d',
@@ -64,7 +64,7 @@ def generate_launch_description():
             'base_frame_id': 'base_footprint',
             'global_frame_id': 'map',
             'update_map': False,
-            #'use_sim_time': True   # HE AÑADIDO ESTO
+            'use_sim_time': True   # HE AÑADIDO ESTO
         }],
         remappings=[
             ('goal', 'goal_pose'),

@@ -25,6 +25,7 @@ class PlannerNode(Node):
         self.declare_parameter('base_frame_id', 'base_footprint')
         self.declare_parameter('global_frame_id', 'map')
         self.declare_parameter('update_map', False)
+        #self.declare_parameter('use_sim_time', True) # he añadido esto
 
         self.base_frame_id = self.get_parameter('base_frame_id').value
         self.global_frame_id = self.get_parameter('global_frame_id').value
